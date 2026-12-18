@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch film study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f1;color:#252439;font:15px/1.48 "Segoe UI",sans-serif}main{max-width:1680px;margin:auto;padding:3vw}header{border-bottom:1px solid #d8d5db;margin-bottom:22px}h1,h2,h3,p{margin:0 0 12px}h1{font:clamp(30px,4vw,60px)/1.13 Georgia;margin:9px 0 20px}h2{font:26px Georgia}h3{font-size:17px}small,b,summary{color:#655089;font-size:13px;letter-spacing:.04em;font-weight:600}header p{max-width:860px;font-size:17px}.metrics,nav,.bar{display:flex;gap:6px;flex-wrap:wrap}.metrics{margin:20px 0;gap:10px 26px}.metrics span{display:block;font-size:18px;font-weight:600}.layout{display:grid;grid-template-columns:42% 1fr;gap:3vw}aside{align-self:start;position:sticky;top:12px;max-height:96vh;overflow:auto}video{display:block;background:#151422;width:100%;max-height:44vh}button,input,select,a{font:inherit;color:inherit}button,a,select,input{padding:7px 12px;border-radius:7px;background:#fff;border:1px solid #dcd8df;text-decoration:none;font-size:13px}button,a,summary,select{cursor:pointer}button:hover,a:hover,button.active{background:#463664;color:white}canvas{width:100%;height:42px;cursor:pointer;display:block;background:#ece9ef}output{display:block;margin:10px 0;font-variant-numeric:tabular-nums}details{margin:14px 0;border-top:1px solid #dad7dd;padding-top:12px}summary{margin-bottom:10px}.seq{display:flex;text-align:left;align-items:center;justify-content:space-between;width:100%;margin:4px 0}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}article{background:white;padding:12px;border-radius:12px;border:2px solid transparent;overflow-wrap:anywhere}article.on{border-color:#7452aa}img{width:100%;display:block;margin-bottom:10px;border-radius:5px;max-height:380px;object-fit:contain;background:#171622}article h3{margin:4px 0 8px}article p{font-size:14px}nav{margin-bottom:15px}input{min-width:80px;flex:1}article .tag{color:#55466a;font-size:13px;margin:7px 0}article .cue{border:0;background:#f5f3f8;display:block;text-align:left;width:100%;margin:4px 0;color:#443956}article .cue:hover{background:#e6deed}.bar{margin-top:10px}.wide{grid-template-columns:1fr}article[hidden]{display:none}
+@media(max-width:1150px){.cards{grid-template-columns:1fr}}@media(max-width:740px){.layout{display:block}aside{position:static;max-height:none}nav{margin-top:20px}}@media print{.layout{display:block}aside{position:static;max-height:none}video,canvas,nav,.bar,output{display:none}.cards{grid-template-columns:1fr 1fr}article{break-inside:avoid}}
+.timeline{background:#232037;color:white;padding:10px 10px 8px;position:relative;container-type:inline-size;border-radius:0 0 8px 8px;margin-bottom:8px}
+.roles,.clips{display:flex;position:relative}
+.roles span{padding-right:3px;overflow:hidden;white-space:nowrap;font:500 clamp(10px,1.85cqw,13px)/1.4 "Segoe UI",sans-serif;margin-bottom:5px;color:var(--ink)}
+.clips button{display:block;min-width:0;padding:0;height:clamp(26px,5cqw,34px);border:1px solid #232037;border-radius:3px;background:var(--ink);position:relative}
+.clips button:hover,.clips button:focus-visible{filter:brightness(1.24);outline:1px solid white;z-index:1}
+.clips button[aria-current=true]{box-shadow:inset 0 -3px #ffffff80}
+.clips i{position:absolute;pointer-events:none;background:white;width:2px;top:1px;bottom:1px;box-shadow:0 0 2px #0009;z-index:2}
+.timeline .hint{position:absolute;bottom:calc(100% - 3px);left:0;max-width:100%;font-size:12px;line-height:1.4;border-radius:5px;background:#232037f5;padding:6px 10px;pointer-events:none;z-index:3}
+.roles.compact{flex-wrap:wrap;gap:0 12px}.roles.compact span{width:auto!important;font-size:11px}
+</style>
+<main><header><small id="brand"></small><h1></h1><p id="summary"></p><div class="metrics"></div></header>
+<div class="layout"><aside>
+<video src="@VIDEO@" controls playsinline preload="metadata"></video>
+<canvas width="1100" height="80" title="Seek by audio level and scene boundaries"></canvas>
+<div class="timeline" role="group" aria-label="Play a scene by story role"><div class="roles"></div><div class="clips"></div><div class="hint" hidden></div></div>
+<output></output><div class="bar"><button id="full">▶ Full film</button><button id="back">−1 frame</button><button id="next">+1 frame</button><button id="locate">Find scene</button></div>
+<details open><summary>Structure</summary><div id="groups"></div></details>
+<details open><summary>Style & sound</summary><p id="style"></p><p id="sound"></p></details>
+<details open><summary>Applying the idea</summary><p id="takeaway"></p><p id="production"></p></details>
+<details><summary>Review notes</summary><p id="limitations"></p>Frame numbers begin at zero. Ends are exclusive. The waveform shows relative level. Vertical lines mark scene changes.</details>
+</aside><section><nav><input placeholder="Search copy, action, technique" aria-label="Search scenes"><select aria-label="Filter by role"><option value="">All roles</option></select><button id="size">Larger frames</button></nav><div class="cards"></div></section></div></main>
+<script>
+const d=@DATA@;
+const $=q=>document.querySelector(q),v=$('video'),all=d.scenes,T=d.times;
+function add(parent,tag,txt,cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=txt;parent.append(e);return e}
+const fmt=s=>s.toFixed(2)+'s',at=f=>f==null?'—':fmt(T[f]);
+document.title=d.title+' · Film study';$('h1').textContent=d.title;
+$('#brand').textContent=d.brand.toUpperCase()+'    /    FILM STUDY     ·     '+d.size.join(' × ')+'     ·     '+d.fps+' fps';
+for(let k of ['summary','style','sound','takeaway','production','limitations'])$('#'+k).textContent=d[k]
+for(let [k,val] of Object.entries({'Length':fmt(d.duration),'Scenes':all.length,'Mean scene':fmt(d.average),'First brand':at(d.first.brand),'First product':at(d.first.product),'First UI':at(d.first.ui),'Features':d.features.length,'CTA':at(d.cta),'Voiceover':d.voiceover})){
+ let e=add($('.metrics'),'div','');add(e,'small',k);add(e,'span',val)}
+let stop=d.frames,current=-1
+function seek(f){v.pause();stop=d.frames;f=Math.max(0,Math.min(d.frames-1,f));v.currentTime=T[f]+(T[f+1]-T[f])*.1}
+function play(a,b){seek(a);stop=b;v.play().catch(()=>{});if(innerWidth<=740)v.scrollIntoView()}
+const cards=all.map((s,i)=>{
+ let e=add($('.cards'),'article',''),img=add(e,'img','');img.src=s.image;img.alt=s.description;img.loading='lazy';
+ add(e,'small',String(i+1).padStart(2,'0')+'   /   '+s.role+'   ·   '+at(s.start)+' – '+at(s.end)+'   ·   '+fmt(s.duration));
+ add(e,'h3',s.sequence);add(e,'p',s.description);
+ add(e,'p',[s.medium,s.camera,...s.techniques].join('  ·  '),'tag');
+ add(e,'p',s.entry+'  →  '+s.exit,'tag')
+ if(s.copy.length)add(e,'p','“'+s.copy.join('”  ·  “')+'”')
+ for(let [f,k,txt] of d.events)if(f>=s.start&&f<s.end)add(e,'button',at(f)+'  '+k+' · '+txt,'cue').onclick=()=>seek(f)
+ let row=add(e,'div','','bar');add(row,'button','▶ Scene').onclick=()=>play(s.start,s.end);
+ add(row,'button','F'+s.key).onclick=()=>{seek(s.key);if(innerWidth<=740)v.scrollIntoView()};
+ let a=add(row,'a','Save still');a.href=s.image;a.download='scene-'+(i+1)+'-f'+s.key+'.jpg';return e})
+for(let g of d.sequences){let el=add($('#groups'),'button',g.name,'seq');add(el,'span',g.count+'  ·  '+fmt(g.seconds));el.onclick=()=>{show(g.index);play(g.start,g.end)}}
+for(let role of Object.keys(d.roles))add($('select'),'option',role)
+function filter(){let q=$('input').value.toLowerCase(),r=$('select').value;cards.forEach((c,i)=>c.hidden=!!((r&&all[i].role!==r)||!c.textContent.toLowerCase().includes(q)))}
+$('input').oninput=filter;$('select').onchange=filter;
+function show(i){$('input').value=$('select').value='';filter();cards[i].scrollIntoView({block:'center'})}
+const inks={'Hook':'#50c6b1','Feature reveal':'#bc9bf4','CTA':'#ff966c','Outro':'#a4b8d0','Product intro':'#f1cf64','Demo':'#549deb','Social proof':'#64c7c3','Problem':'#ed965d','Pricing':'#e886b8','Other':'#c3c08c'}
+const roleName=r=>r==='CTA'?'Call to action':r
+const roles=$('.roles'),clips=$('.clips'),hint=$('.hint'),runs=[]
+function segment(e,role,a,b){
+ e.style.setProperty('--ink',inks[role]||inks.Other)
+ e.style.width=((T[b]-T[a])/d.duration*100)+'%'
+}
+const segments=all.map((s,i)=>{
+ const last=runs[runs.length-1]
+ if(last&&last.role===s.role)last.end=s.end
+ else runs.push({role:s.role,start:s.start,end:s.end})
+ const b=add(clips,'button','')
+ segment(b,s.role,s.start,s.end)
+ const info=(i+1)+' · '+roleName(s.role)+' · '+s.sequence+' · '+at(s.start)+' – '+at(s.end)
+ b.setAttribute('aria-label','Play scene '+info)
+ b.onmouseenter=b.onfocus=()=>{
+   hint.textContent=info;hint.hidden=false
+   hint.style.left=Math.max(0,Math.min(b.offsetLeft+clips.offsetLeft+(b.offsetWidth-hint.offsetWidth)/2,clips.parentElement.clientWidth-hint.offsetWidth))+'px'
+ }
+ b.onmouseleave=b.onblur=()=>hint.hidden=true
+ b.onclick=()=>{hint.hidden=true;play(s.start,s.end)}
+ return b
+})
+const cursor=add(clips,'i','')
+function fitLabels(){
+ roles.classList.remove('compact');roles.replaceChildren()
+ for(const g of runs)segment(add(roles,'span',roleName(g.role)),g.role,g.start,g.end)
+ for(const e of roles.children)if(e.textContent==='Call to action'&&e.scrollWidth>e.clientWidth)e.textContent='CTA'
+ if([...roles.children].some(e=>e.scrollWidth>e.clientWidth)){
+   roles.classList.add('compact');roles.replaceChildren()
+   for(const r of new Set(runs.map(g=>g.role)))add(roles,'span',roleName(r)).style.setProperty('--ink',inks[r])
+ }
+}
+new ResizeObserver(fitLabels).observe(clips)
+$('#size').onclick=()=>{$('#size').textContent=$('.cards').classList.toggle('wide')?'Grid':'Larger frames'}
+const canvas=$('canvas'),ctx=canvas.getContext('2d'),peak=d.wave.reduce((m,x)=>Math.max(m,x),.0001)
+function frame(){let a=0,b=d.frames;while(a+1<b){let m=(a+b)>>1;if(T[m]<=v.currentTime)a=m;else b=m}return a}
+canvas.onclick=e=>{stop=d.frames;v.currentTime=e.offsetX/canvas.clientWidth*d.duration}
+$('#full').onclick=()=>play(0,d.frames);$('#back').onclick=()=>seek(frame()-1);$('#next').onclick=()=>seek(frame()+1);$('#locate').onclick=()=>show(Math.max(0,current))
+let prev=-1
+function tick(){
+ let n=frame();if(n>=stop){seek(stop-1);n=frame()}
+ if(n!==prev){
+ prev=n;let i=all.findIndex(s=>n<s.end)
+ cursor.style.left='calc('+100*T[n]/d.duration+'% - 1px)'
+ if(i!==current){segments[current]?.removeAttribute('aria-current');segments[i].setAttribute('aria-current','true');cards[current]?.classList.remove('on');cards[i].classList.add('on');current=i}
+ $('output').textContent='F'+n+'   /   '+at(n)+'   ·   '+(i+1)+'   '+all[i].sequence
+ ctx.clearRect(0,0,1100,80);ctx.fillStyle='#b7a1d1'
+ d.wave.forEach((a,j)=>ctx.fillRect(j*1100/d.wave.length,40-a/peak*38,1100/d.wave.length+1,a/peak*76))
+ ctx.fillStyle='#5e477e';all.forEach(s=>ctx.fillRect(s.start_s*1100/d.duration,0,2,80))
+ ctx.fillStyle='#ef5538';ctx.fillRect(T[n]*1100/d.duration,0,5,80)
+ }requestAnimationFrame(tick)}
+v.onended=()=>stop=d.frames;tick()
+</script></html>

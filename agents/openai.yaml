@@ -1,0 +1,3 @@
+interface:
+  display_name: "Launch Video Breakdown"
+  short_description: "Turn a launch video into a timed visual scene guide"
